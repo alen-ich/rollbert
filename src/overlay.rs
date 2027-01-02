@@ -3447,8 +3447,14 @@ impl eframe::App for Overlay {
             self.art.catalogue.as_ref(),
             self.compass.current.as_ref(),
         );
-        self.builds.snapshot = self.compass.builds.clone();
-        self.builds.manacost = self.manacost.builds();
+        let previous = self.builds.snapshot.clone();
+        if self
+            .builds
+            .update(self.compass.builds.clone(), self.manacost.builds())
+        {
+            self.pinned_build
+                .refresh_catalogue(previous.as_deref(), self.builds.snapshot());
+        }
         crate::i18n::guides(self.builds.snapshot.as_ref());
         self.builds.failure.clone_from(&self.compass.error);
         if self.stats.patch_unverified() && !self.stats.loading() {

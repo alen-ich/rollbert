@@ -1,5 +1,6 @@
 //! Solo, all ratings. Requests are identical for every player and contain no match data.
 mod builds;
+use crate::compositions::Builds;
 use crate::{
     hero_stats::Aliases,
     minion_meta::{ByTurn, Delta, MinionMeta},
@@ -7,7 +8,7 @@ use crate::{
     tavern_compass::{Report, Results},
     timewarp::TimewarpMeta,
 };
-pub(crate) use builds::Archetypes;
+pub(crate) use builds::Rating;
 use serde::{Deserialize, de::DeserializeOwned};
 use std::{
     collections::{HashMap, HashSet},
@@ -425,14 +426,17 @@ fn summaries(client: &Client, patch: &LivePatch, feed: &str) -> Result<(Stamp, A
     }
     Ok((stamp, rows))
 }
-fn warps(client: &Client, patch: &LivePatch) -> Result<(Stamp, Warps), Failure> {
-    let (stamp, rows) = summaries(client, patch, "timewarped-cards")?;
+fn weighted_average(rows: &Averages) -> f64 {
     let n = rows.values().map(|&(_, n)| f64::from(n)).sum::<f64>();
-    let baseline = rows
-        .values()
+    rows.values()
         .map(|&(avg, n)| avg * f64::from(n))
         .sum::<f64>()
-        / n;
+        / n
+}
+
+fn warps(client: &Client, patch: &LivePatch) -> Result<(Stamp, Warps), Failure> {
+    let (stamp, rows) = summaries(client, patch, "timewarped-cards")?;
+    let baseline = weighted_average(&rows);
     Ok((stamp, Warps { rows, baseline }))
 }
 
@@ -442,7 +446,7 @@ enum Update {
     Heroes(Result<Snapshot<HeroTable>, Failure>),
     Minions(Result<Snapshot<Arc<ByTurn>>, Failure>),
     Timewarp(Result<Snapshot<Warps>, Failure>),
-    Builds(Result<Snapshot<Arc<Archetypes>>, Failure>),
+    Builds(Result<Snapshot<Arc<Builds>>, Failure>),
 }
 
 #[derive(Default)]
@@ -452,7 +456,7 @@ pub(crate) struct Feed {
     heroes: Snapshot<HeroTable>,
     cards: Snapshot<Arc<ByTurn>>,
     warp: Snapshot<Warps>,
-    builds: Snapshot<Arc<Archetypes>>,
+    builds: Snapshot<Arc<Builds>>,
     community: Option<OffsetDateTime>,
     pub(crate) minions: Option<MinionMeta>,
     pub(crate) timewarp: Option<TimewarpMeta>,
@@ -473,7 +477,7 @@ fn receive<T>(target: &mut Snapshot<T>, result: Result<Snapshot<T>, Failure>) ->
 }
 
 impl Feed {
-    pub(crate) fn builds(&self) -> Option<Arc<Archetypes>> {
+    pub(crate) fn builds(&self) -> Option<Arc<Builds>> {
         self.builds.as_ref().map(|(_, a)| a.clone())
     }
     pub(crate) fn heroes(&self) -> Option<(time::Date, &HeroTable)> {
@@ -486,7 +490,11 @@ impl Feed {
     }
 
     pub(crate) fn status(&self) -> Option<String> {
-        if self.heroes.is_none() && self.cards.is_none() && self.warp.is_none() {
+        if self.heroes.is_none()
+            && self.cards.is_none()
+            && self.warp.is_none()
+            && self.builds.is_none()
+        {
             return self
                 .request
                 .as_ref()
@@ -502,9 +510,10 @@ impl Feed {
         let heroes = count(self.heroes.as_ref().map(|(s, h)| (*s, h.rows.len())));
         let minions = count(self.cards.as_ref().map(|(s, m)| (*s, m.len())));
         let warp = count(self.warp.as_ref().map(|(s, w)| (*s, w.rows.len())));
+        let builds = count(self.builds.as_ref().map(|(s, b)| (*s, b.rows.len())));
         Some(tf!(
-            "Manacost · Героев — {heroes} · Существ — {minions} · Timewarp — {warp}",
-            "Manacost · {heroes} heroes · {minions} minions · {warp} Timewarp cards"
+            "Manacost · Героев — {heroes} · Существ — {minions} · Timewarp — {warp} · Сборок — {builds}",
+            "Manacost · {heroes} heroes · {minions} minions · {warp} Timewarp cards · {builds} builds"
         ))
     }
 
@@ -628,7 +637,9 @@ impl Feed {
                 {
                     return;
                 }
-                let _ = tx.send(Update::Builds(builds::load(&client, &patch).map(Some)));
+                let _ = tx.send(Update::Builds(
+                    builds::load(&client, &patch, &aliases).map(Some),
+                ));
             })
             .is_ok()
         {
@@ -788,11 +799,9 @@ mod tests {
         println!("{} minions with turn data", m.len());
         let (_, w) = warps(&client, &patch)?;
         println!("{} Timewarp, mean {:.2}", w.rows.len(), w.baseline);
-        let (_, builds) = builds::load(&client, &patch)?;
-        let guides = crate::tavern_compass::guides::bundled(&aliases, &patch.patch_version);
-        let matched = guides.iter().filter(|b| builds.label(b).is_some()).count();
-        println!("{matched} matching guides out of {}", guides.len());
-        assert!(matched > 0);
+        let (_, builds) = builds::load(&client, &patch, &aliases)?;
+        println!("{} compatible Manacost builds", builds.rows.len());
+        assert!(builds.rows.iter().any(|b| b.tier.is_some()));
         assert!(h.rows.len() > 50 && m.len() > 100 && w.rows.len() > 50);
         Ok(())
     }

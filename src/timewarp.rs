@@ -91,10 +91,7 @@ pub(crate) fn candidates<'a>(
                 .is_some_and(|id| focus.warp.contains(id))
             {
                 *score.get_or_insert(0.35) += 1.2;
-                reason.push(tr!(
-                    "Выбор по гайду TavernCompass",
-                    "TavernCompass guide pick"
-                ));
+                reason.push(tr!("Выбор для сборки", "Build recommendation"));
             }
             if let Some(context) = &shop.context {
                 let races: Vec<_> = card.race.iter().map(String::as_str).collect();
@@ -310,7 +307,10 @@ mod tests {
         let mut focus = Focus::default();
         focus.warp.push("S".into());
         let ranked = candidates(&shop, None, None, &focus);
-        assert!(ranked[0].reason[0].contains("TavernCompass"));
+        assert_eq!(
+            ranked[0].reason[0],
+            tr!("Выбор для сборки", "Build recommendation")
+        );
         assert_eq!(best_bundle(&ranked, Some(2)), [1]);
         assert!(best_bundle(&ranked, Some(1)).is_empty());
     }

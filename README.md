@@ -32,7 +32,7 @@ To switch to English, open **Настройки → Общие → Язык ин
 
 ## Game data
 
-Rollbert reads `Power.log` and uses Windows text recognition to identify available minion types. Logs and match history stay on your PC. Rollbert never saves or uploads screenshots. Rollbert combines TavernCompass games with public Solo statistics from Manacost for hero picks, purchases and Timewarp. Requests to Manacost contain no match details. Community guides are available in Russian and English. New guide translations use MyMemory by default. You can switch this off in Settings → General. Only public guide titles and advice are sent for translation. It checks the current patch with HSReplay and gets card data from HearthstoneJSON.
+Rollbert reads `Power.log` and uses Windows text recognition to identify available minion types. Logs and match history stay on your PC. Rollbert never saves or uploads screenshots. Rollbert combines TavernCompass games with public Solo statistics from Manacost for hero picks, purchases, builds and Timewarp. The Builds tab combines guides from both sources and shows their shared S/A/B/C/D rating. Requests to Manacost contain no match details. Community guides are available in Russian and English. New guide translations use MyMemory by default. You can switch this off in Settings → General. Only public guide titles and advice are sent for translation. It checks the current patch with HSReplay and gets card data from HearthstoneJSON.
 
 Rollbert never reads game memory or plays for you. This is an unofficial, experimental project.
 

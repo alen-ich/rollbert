@@ -52,8 +52,10 @@ static TRANSLATIONS: LazyLock<Vec<Translation>> = LazyLock::new(|| {
     serde_json::from_str(include_str!("guides.json")).expect("TavernCompass translations")
 });
 
-#[derive(Clone)]
+#[derive(Clone, Default)]
 pub(crate) struct Info {
+    pub(crate) manacost: Option<crate::manacost::Rating>,
+    pub(crate) compass_tier: Option<&'static str>,
     pub(crate) plan: Option<Plan>,
     pub(crate) prose: Option<Arc<Prose>>,
     pub(crate) races: Vec<&'static str>,
@@ -125,11 +127,15 @@ impl Translation {
                         self.author, self.license, self.id
                     )
                 }),
-                sample: 0,
+                ..Default::default()
             }),
             title: self.title.clone(),
             race: races.first().copied(),
-            tier: self.rating.clone(),
+            tier: self
+                .rating
+                .as_deref()
+                .and_then(crate::compositions::grade)
+                .map(str::to_owned),
             core,
             synergy,
             commit,
@@ -319,11 +325,7 @@ fn structured(
     };
     let title = format!("TC {id} · {}", aliases.names.get(&core[0])?);
     let rating = field(&["评级", "强度", "rating"]);
-    let rating = matches!(
-        rating,
-        "T0" | "T1" | "T2" | "T3" | "T4" | "S" | "A" | "B" | "C" | "D" | "F"
-    )
-    .then(|| rating.into());
+    let rating = crate::compositions::grade(rating).map(str::to_owned);
     let warp = zh
         .iter()
         .filter(|(n, _)| n.starts_with("时空扭曲") && post.body.contains(n.as_str()))
@@ -510,15 +512,15 @@ pub(super) fn rate(rows: &mut [Build], games: &[Game], aliases: &Aliases, throug
 
 pub(crate) fn tier(delta: f64) -> &'static str {
     if delta <= -0.5 {
-        "T0"
+        "S"
     } else if delta <= -0.2 {
-        "T1"
+        "A"
     } else if delta < 0.2 {
-        "T2"
+        "B"
     } else if delta < 0.5 {
-        "T3"
+        "C"
     } else {
-        "T4"
+        "D"
     }
 }
 

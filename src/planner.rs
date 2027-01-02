@@ -178,6 +178,35 @@ impl BuildPin {
             self.assigned = active;
         }
     }
+    pub fn refresh_catalogue(
+        &mut self,
+        old: Option<&crate::compositions::Builds>,
+        new: Option<&crate::compositions::Builds>,
+    ) {
+        let (Some(title), Some(old), Some(new)) = (self.title(), old, new) else {
+            return;
+        };
+        if old.patch != new.patch || new.rows.iter().any(|b| b.title == title) {
+            return;
+        }
+        // When a source joins or leaves, the same build can switch display titles.
+        let Some(mc) = old
+            .rows
+            .iter()
+            .find(|b| b.title == title)
+            .and_then(|b| b.guide.as_ref()?.manacost.as_ref())
+        else {
+            return;
+        };
+        if let Some(b) = new.rows.iter().find(|b| {
+            b.guide
+                .as_ref()
+                .and_then(|g| g.manacost.as_ref())
+                .is_some_and(|other| other.title == mc.title)
+        }) {
+            self.title = Some(b.title.clone());
+        }
+    }
     pub fn sync(&mut self, match_id: u64, active: bool) {
         if self.assigned.is_some_and(|id| id != match_id) {
             *self = Self::default();

@@ -17,8 +17,6 @@ mod companion;
 #[cfg(windows)]
 mod compositions;
 #[cfg(windows)]
-mod manacost;
-#[cfg(windows)]
 mod hero_advice;
 #[cfg(windows)]
 mod hero_log;
@@ -34,6 +32,8 @@ mod knowledge;
 mod library;
 #[cfg(windows)]
 mod log_config;
+#[cfg(windows)]
+mod manacost;
 #[cfg(windows)]
 mod meta_ui;
 #[cfg(windows)]

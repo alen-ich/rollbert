@@ -176,7 +176,7 @@ pub(crate) fn strategy<'a>(b: &'a Build, patch: &str) -> Option<&'a str> {
     if !crate::i18n::english()
         && let Some(info) = &b.guide
     {
-        return Some(&info.tip);
+        return (!info.tip.is_empty()).then_some(&info.tip);
     }
     let Some(text) = b.description.as_deref().map(str::trim) else {
         return guide(b, patch).1;
@@ -476,8 +476,8 @@ impl Browser {
             hud::small(
                 ui,
                 tr!(
-                    "Для этого патча пока нет совместимых гайдов TavernCompass",
-                    "No compatible TavernCompass guides for this patch yet"
+                    "Для этого патча пока нет совместимых сборок",
+                    "No compatible builds for this patch yet"
                 ),
             );
             return pin;
@@ -665,20 +665,7 @@ impl Browser {
             self.query = word;
         }
         ui.horizontal_wrapped(|ui| {
-            for t in [
-                None,
-                Some("T0"),
-                Some("T1"),
-                Some("T2"),
-                Some("T3"),
-                Some("T4"),
-                Some("S"),
-                Some("A"),
-                Some("B"),
-                Some("C"),
-                Some("D"),
-                Some("F"),
-            ] {
+            for t in std::iter::once(None).chain(crate::compositions::TIERS.map(Some)) {
                 if t.is_some() && !data.rows.iter().any(|b| b.tier.as_deref() == t) {
                     continue;
                 }

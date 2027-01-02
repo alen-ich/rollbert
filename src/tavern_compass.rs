@@ -743,7 +743,7 @@ mod tests {
         }
         assert_eq!(r.tier(), None);
         r.add(1);
-        assert_eq!(r.tier(), Some("T0"));
+        assert_eq!(r.tier(), Some("S"));
     }
 
     #[test]
@@ -773,7 +773,7 @@ mod tests {
         assert_eq!(builds[0].guide.as_ref().unwrap().sample, 49);
         assert_eq!(builds[0].tier, None);
         guides::rate(&mut builds, &rows, &aliases, through);
-        assert_eq!(builds[0].tier.as_deref(), Some("T2"));
+        assert_eq!(builds[0].tier.as_deref(), Some("B"));
     }
 
     #[test]
@@ -840,7 +840,12 @@ mod tests {
             &patch,
             &aliases,
             OffsetDateTime::now_utc(),
-            guides::bundled(&aliases, &patch.patch_version),
+            guides::catalogue(
+                Some(&source.posts()?),
+                &aliases,
+                &patch.patch_version,
+                &HashMap::new(),
+            ),
         )?;
         let mut feed = crate::manacost::Feed::default();
         let start = Instant::now();
@@ -854,6 +859,36 @@ mod tests {
             }
             thread::sleep(Duration::from_millis(100));
         }
+        let mc_builds = feed.builds().unwrap();
+        let mut combined = crate::compositions::BuildsFeed::default();
+        combined.update(Some(tc.builds.clone()), Some(mc_builds.clone()));
+        let rows = &combined.snapshot().unwrap().rows;
+        println!(
+            "{} TC + {} MC -> {} builds",
+            tc.builds.rows.len(),
+            mc_builds.rows.len(),
+            rows.len()
+        );
+        for b in rows {
+            let guide = b.guide.as_ref().unwrap();
+            println!(
+                "{} · TC {} / MC {} -> {}",
+                b.title,
+                guide.compass_tier.unwrap_or("-"),
+                guide.manacost.as_ref().and_then(|m| m.tier).unwrap_or("-"),
+                b.tier.as_deref().unwrap_or("-")
+            );
+            assert!(
+                b.tier
+                    .as_deref()
+                    .is_none_or(|t| crate::compositions::TIERS.contains(&t))
+            );
+        }
+        assert!(rows.iter().any(|b| {
+            b.guide
+                .as_ref()
+                .is_some_and(|g| g.manacost.is_some() && g.compass_tier.is_some())
+        }));
         let (_, mc) = feed.heroes().ok_or("missing heroes")?;
         let heroes = tc
             .heroes

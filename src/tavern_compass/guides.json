@@ -988,7 +988,8 @@
     "tip": "Переходите в эту сборку при раннем Живом азерите. К 7-му ходу выходите на 5-й уровень. Усиливайте элементалей в лавке заклинаниями и переносите характеристики на стол «Поглощением чар». Оставьте копию в руке для Кровожабра-ученого. Добавьте Балинду и драккари, а в конце — Буйного элементаля огня.",
     "en": "Commit with an early Living Azerite. Reach tier 5 by turn 7, grow Tavern Elementals with spells and keep Absorption for the Scholar. Finish with Wildfire Elemental.",
     "races": [
-      "ELEMENTAL"
+      "ELEMENTAL",
+      "MURLOC"
     ],
     "core": [
       "BG28_707",

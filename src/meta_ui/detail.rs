@@ -372,8 +372,42 @@ pub(super) fn show(
         }
     }
     if let Some(info) = info {
-        if let Some(label) = v.feed.manacost.as_ref().and_then(|stats| stats.label(b)) {
-            ui.small(label);
+        if let Some(tier) = info.compass_tier {
+            if info.sample >= 50 {
+                ui.small(format!("TavernCompass · {tier} · n={}", info.sample));
+            } else {
+                ui.small(tf!(
+                    "TavernCompass · {} · оценка автора",
+                    "TavernCompass · {} · author rating",
+                    tier
+                ));
+            }
+        } else if info.manacost.is_none() {
+            ui.small(tf!(
+                "TavernCompass · для оценки нужно 50 игр · n={}",
+                "TavernCompass · 50 effective games needed · n={}",
+                info.sample
+            ));
+        }
+        if let Some(mc) = &info.manacost {
+            let label = if mc.anchors.is_some() {
+                tf!(
+                    "Manacost · расчёт по местам · {}",
+                    "Manacost · placement estimate · {}",
+                    crate::i18n::build(&mc.title)
+                )
+            } else {
+                "Manacost".into()
+            };
+            ui.small(tf!(
+                "{} · {} · ср. {:.2} · n={} · {}",
+                "{} · {} · avg. {:.2} · n={} · {}",
+                label,
+                mc.tier.unwrap_or("—"),
+                mc.average,
+                mc.games,
+                mc.day
+            ));
         }
         if info
             .prose

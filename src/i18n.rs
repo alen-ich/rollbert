@@ -220,8 +220,32 @@ pub fn build_ru(title: &str) -> String {
         return name.into();
     }
     let title = build_key(title);
-    if title == "Eclectic Lightfang" {
-        return "Солянка · Клыки Света".into();
+    let translated = match title {
+        "Eclectic Lightfang" => "Солянка · Клыки Света",
+        "Demon Self Damage" => "Демоны · урон герою",
+        "Pirate Bounty" => "Пираты · награды",
+        "Aberration Ooze" => "Аберрации · слизни",
+        "Beast Goldrinn's Blessing" => "Звери · благословение Голдринна",
+        "Beast Goldrinn" => "Звери · Голдринн",
+        "Demon Shop Buff" => "Демоны · усиление лавки",
+        "Dragon End Of Turn" => "Драконы · конец хода",
+        "Dragon Evoker" => "Драконы · Огневой пробудитель",
+        "Elemental Bonus Keyword" => "Элементали · ключевые эффекты",
+        "Mech Divine Shield" => "Механизмы · божественные щиты",
+        "Mech Automaton" => "Механизмы · автоматоны",
+        "Quilboar Bonus Keyword" => "Свинобразы · ключевые эффекты",
+        "Undead Attack" => "Нежить · усиление атаки",
+        "Undead Overflow" => "Нежить · переполнение стола",
+        "Elemental Deathrattle" => "Элементали · предсмертные хрипы",
+        "Murloc APM" => "Мурлоки · быстрый розыгрыш",
+        "Elemental Azerite" => "Элементали · Живой азерит",
+        "Neutral Tea Set" => "Солянка · чайный сервиз",
+        "Neutral Eclectic Musician" => "Солянка · музыкант",
+        "Murloc Squirky" => "Мурлоки · Сквирки",
+        _ => "",
+    };
+    if !translated.is_empty() {
+        return translated.into();
     }
     let Some((family, style)) = title.split_once(" - ") else {
         return title.to_owned();
